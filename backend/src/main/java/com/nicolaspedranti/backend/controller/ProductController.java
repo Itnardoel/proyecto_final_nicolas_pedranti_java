@@ -56,8 +56,8 @@ public class ProductController {
 
   @PutMapping("/{id}")
   public ResponseEntity<ProductDTO> update(@PathVariable Long id,
-      @Valid @RequestBody ProductDTO productDTO) {
-    return ResponseEntity.ok(productService.update(id, productDTO));
+      @Valid @RequestBody ProductDTO productDto) {
+    return ResponseEntity.ok(productService.update(id, productDto));
   }
 
   @DeleteMapping("/{id}")

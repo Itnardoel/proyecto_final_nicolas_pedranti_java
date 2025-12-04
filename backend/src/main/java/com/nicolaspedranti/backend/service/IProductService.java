@@ -14,7 +14,7 @@ public interface IProductService {
 
   ProductDTO create(ProductDTO product);
 
-  ProductDTO update(Long id, ProductDTO productDTO);
+  ProductDTO update(Long id, ProductDTO product);
 
   ProductDTO delete(Long id);
 }
