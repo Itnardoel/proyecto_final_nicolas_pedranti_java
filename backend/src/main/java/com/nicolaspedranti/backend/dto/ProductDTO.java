@@ -26,5 +26,8 @@ public class ProductDTO {
   @Positive(message = "Price must be positive")
   private Double price;
 
+  @NotNull(message = "CategoryName is required")
+  private String categoryName;
+
   private Boolean active;
 }

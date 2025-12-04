@@ -7,31 +7,41 @@ import com.nicolaspedranti.backend.dto.ProductDTO;
 import com.nicolaspedranti.backend.exception.BadRequestException;
 import com.nicolaspedranti.backend.exception.NotFoundException;
 import com.nicolaspedranti.backend.mapper.Mapper;
+import com.nicolaspedranti.backend.model.Category;
 import com.nicolaspedranti.backend.model.Product;
+import com.nicolaspedranti.backend.repository.CategoryRepository;
 import com.nicolaspedranti.backend.repository.ProductRepository;
 
 @Service
 public class ProductService implements IProductService {
 
-  private final ProductRepository repository;
+  private final ProductRepository productRepository;
+  private final CategoryRepository categoryRepository;
 
-  public ProductService(ProductRepository repository) {
-    this.repository = repository;
+  public ProductService(ProductRepository productRepository,
+      CategoryRepository categoryRepository) {
+    this.productRepository = productRepository;
+    this.categoryRepository = categoryRepository;
   }
 
   private Product findActiveProductOrThrow(Long id) {
-    return repository.findByIdAndActiveTrue(id)
+    return productRepository.findByIdAndActiveTrue(id)
         .orElseThrow(() -> new NotFoundException("Product not found with id " + id));
+  }
+
+  private Category findActiveCategoryOrThrow(String name) {
+    return categoryRepository.findByNameContainingIgnoreCaseAndActiveTrue(name)
+        .orElseThrow(() -> new NotFoundException("Category not found with name " + name));
   }
 
   @Override
   public List<ProductDTO> findAll() {
-    return repository.findAllByActiveTrue().stream().map(Mapper::toDto).toList();
+    return productRepository.findAllByActiveTrue().stream().map(Mapper::toDto).toList();
   }
 
   @Override
   public List<ProductDTO> findAllDeleted() {
-    return repository.findAllByActiveFalse().stream().map(Mapper::toDto).toList();
+    return productRepository.findAllByActiveFalse().stream().map(Mapper::toDto).toList();
   }
 
   @Override
@@ -41,38 +51,41 @@ public class ProductService implements IProductService {
 
   @Override
   public ProductDTO findByName(String name) {
-    String normalized = name.trim().toLowerCase();
-
-    return Mapper.toDto(repository.findByNameContainingIgnoreCaseAndActiveTrue(normalized)
+    return Mapper.toDto(productRepository.findByNameContainingIgnoreCaseAndActiveTrue(name)
         .orElseThrow(() -> new NotFoundException("Product not found with name " + name)));
   }
 
   @Override
   public ProductDTO create(ProductDTO productDto) {
-    if (repository.existsByNameAndActiveTrue(productDto.getName())) {
+    if (productRepository.existsByNameAndActiveTrue(productDto.getName())) {
       throw new BadRequestException("A product with that name already exists");
     }
 
-    Product product =
-        Product.builder().name(productDto.getName()).price(productDto.getPrice()).build();
+    Category category = findActiveCategoryOrThrow(productDto.getCategoryName());
 
-    return Mapper.toDto(repository.save(product));
+    Product product = Product.builder().name(productDto.getName()).price(productDto.getPrice())
+        .category(category).build();
+
+    return Mapper.toDto(productRepository.save(product));
   }
 
   @Override
-  public ProductDTO update(Long id, ProductDTO productDTO) {
+  public ProductDTO update(Long id, ProductDTO productDto) {
     Product product = findActiveProductOrThrow(id);
 
-    if (!product.getName().equals(productDTO.getName())
-        && repository.existsByNameAndActiveTrue(productDTO.getName())) {
+    if (!product.getName().equals(productDto.getName())
+        && productRepository.existsByNameAndActiveTrue(productDto.getName())) {
       throw new BadRequestException(
-          "A product with name " + productDTO.getName() + " already exists");
+          "A product with name " + productDto.getName() + " already exists");
     }
 
-    product.setName(productDTO.getName());
-    product.setPrice(productDTO.getPrice());
+    Category category = findActiveCategoryOrThrow(productDto.getCategoryName());
 
-    return Mapper.toDto(repository.save(product));
+    product.setName(productDto.getName());
+    product.setPrice(productDto.getPrice());
+    product.setCategory(category);
+
+    return Mapper.toDto(productRepository.save(product));
   }
 
   @Override
@@ -82,6 +95,6 @@ public class ProductService implements IProductService {
     product.setDeletedAt(LocalDateTime.now());
     product.setActive(false);
 
-    return Mapper.toDto(repository.save(product));
+    return Mapper.toDto(productRepository.save(product));
   }
 }
