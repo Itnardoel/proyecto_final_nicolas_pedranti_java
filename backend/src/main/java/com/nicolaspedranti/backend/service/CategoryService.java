@@ -79,7 +79,7 @@ public class CategoryService implements ICategoryService {
   public CategoryDTO delete(Long id) {
     Category category = findActiveCategoryOrThrow(id);
 
-    boolean hasProducts = productRepository.existsByCategoryId(id);
+    boolean hasProducts = productRepository.existsByCategoryIdAndActiveTrue(id);
 
     if (hasProducts) {
       throw new ConflictException("Cannot delete category because it has associated products");

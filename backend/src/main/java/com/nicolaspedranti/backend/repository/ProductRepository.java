@@ -17,5 +17,5 @@ public interface ProductRepository extends JpaRepository<Product, Long> {
 
   boolean existsByNameAndActiveTrue(String name);
 
-  boolean existsByCategoryId(Long categoryId);
+  boolean existsByCategoryIdAndActiveTrue(Long categoryId);
 }
